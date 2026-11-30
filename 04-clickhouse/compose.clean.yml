@@ -1,0 +1,9 @@
+# Оверрайд портов для чистого проекта lab04clean (запускать с -p lab04clean).
+services:
+  clickhouse:
+    ports: !override
+      - "127.0.0.1:18124:8123"
+      - "127.0.0.1:19001:9000"
+  grafana:
+    ports: !override
+      - "127.0.0.1:23101:3000"

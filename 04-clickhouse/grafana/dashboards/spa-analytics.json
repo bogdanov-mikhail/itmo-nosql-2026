@@ -1,0 +1,467 @@
+{
+  "uid": "spa-site-analytics",
+  "title": "SPA-студия — аналитика сайта",
+  "tags": [
+    "spa",
+    "clickhouse"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {
+    "from": "now-14d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Сессии и посетители по дням",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT toDate(event_time) AS d, uniq(session_id) AS sessions, uniq(user_id) AS users FROM spa.events WHERE $__timeFilter(event_time) GROUP BY d ORDER BY d"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Трафик по часам (события)",
+      "type": "barchart",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT toString(toHour(event_time)) AS hour, count() AS events FROM spa.events WHERE $__timeFilter(event_time) GROUP BY hour ORDER BY min(toHour(event_time))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Новые и вернувшиеся посетители",
+      "type": "piechart",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT if(is_new_user = 1, 'новые', 'вернувшиеся') AS kind, uniq(user_id) AS users FROM spa.events WHERE $__timeFilter(event_time) GROUP BY kind ORDER BY users DESC"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Воронка: визит → услуга → корзина → оформление → покупка",
+      "type": "barchart",
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT t.1 AS stage, t.2 AS sessions FROM (SELECT arrayJoin([('1. Визит', uniq(session_id)), ('2. Услуга', uniqIf(session_id, event_type = 'service_view')), ('3. Корзина', uniqIf(session_id, event_type = 'add_to_cart')), ('4. Оформление', uniqIf(session_id, event_type = 'checkout_start')), ('5. Покупка', uniqIf(session_id, event_type = 'purchase'))]) AS t FROM spa.events WHERE $__timeFilter(event_time)) ORDER BY stage"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Выручка по дням",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyRUB"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT toDate(event_time) AS d, sum(revenue) AS revenue FROM spa.events WHERE $__timeFilter(event_time) AND event_type = 'purchase' GROUP BY d ORDER BY d"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Средний чек",
+      "type": "stat",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyRUB"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "purchases"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT avg(revenue) AS avg_check, count() AS purchases FROM spa.events WHERE $__timeFilter(event_time) AND event_type = 'purchase'"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Покупки по услугам",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 16
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT service, count() AS purchases, sum(revenue) AS revenue FROM spa.events WHERE $__timeFilter(event_time) AND event_type = 'purchase' GROUP BY service ORDER BY purchases DESC"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Сессии по источникам",
+      "type": "piechart",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT utm_source, uniq(session_id) AS sessions FROM spa.events WHERE $__timeFilter(event_time) GROUP BY utm_source ORDER BY sessions DESC"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Конверсия по устройствам",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 24
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT device, uniq(session_id) AS sessions, uniqIf(session_id, event_type = 'purchase') AS purchases, round(100 * purchases / sessions, 2) AS conversion_pct FROM spa.events WHERE $__timeFilter(event_time) GROUP BY device ORDER BY sessions DESC"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Топ страниц",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 24
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT page, count() AS views FROM spa.events WHERE $__timeFilter(event_time) AND event_type = 'page_view' GROUP BY page ORDER BY views DESC LIMIT 10"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Отказы (сессии из одного события)",
+      "type": "stat",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-spa"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-spa"
+          },
+          "queryType": "sql",
+          "format": 1,
+          "rawSql": "SELECT round(100 * countIf(cnt = 1) / count(), 2) AS bounce_pct FROM (SELECT session_id, count() AS cnt FROM spa.events WHERE $__timeFilter(event_time) GROUP BY session_id)"
+        }
+      ]
+    }
+  ]
+}
